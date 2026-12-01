@@ -1,0 +1,16 @@
+{
+  "name": "AI직업팔자 · CAREER COMPASS",
+  "short_name": "AI직업팔자",
+  "description": "지금의 경력을 분석하고, 미래의 방향을 발견하다.",
+  "lang": "ko",
+  "start_url": "./#/home",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F7F7F5",
+  "theme_color": "#F7F7F5",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

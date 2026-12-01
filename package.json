@@ -1,0 +1,43 @@
+{
+  "name": "ai-job-palja",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI직업팔자 — 내 경력으로 읽는 AI 시대의 직업 미래와 커리어 로드맵 (무료·로컬 우선 웹앱 / 토스 인앱)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc -b && vite build",
+    "build:toss": "tsc -b && vite build && ait build",
+    "deploy:toss": "ait deploy",
+    "preview": "vite preview --host",
+    "typecheck": "tsc -b",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "icons": "node scripts/make-icons.mjs"
+  },
+  "dependencies": {
+    "@apps-in-toss/web-framework": "^3.12.0",
+    "html-to-image": "^1.11.13",
+    "jspdf": "^4.2.1",
+    "lucide-react": "^1.84.0",
+    "pretendard": "^1.3.9",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "eslint": "^10.0.0",
+    "eslint-plugin-react-hooks": "^7.0.0",
+    "globals": "^17.0.0",
+    "jsdom": "^27.0.0",
+    "sharp": "^0.35.6",
+    "typescript": "^6.0.0",
+    "typescript-eslint": "^8.50.0",
+    "vite": "^8.0.0",
+    "vitest": "^5.0.0"
+  }
+}
