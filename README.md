@@ -76,6 +76,14 @@ React 19 + TypeScript + Vite 8, 일반 CSS 디자인 토큰, lucide-react 아이
 - 브라우저(375px 모바일·1366px 데스크톱)에서 스플래시 → 시작 → 샘플 결과 → 06~11 화면, 4단계 입력(유효성·비중 검증·미평가 처리) → 분석 → 결과까지 확인, 콘솔 오류 없음
 - 리포트 페이지 PDF 생성(브라우저 내, 한글 정상 출력) 확인
 
+**토스 인앱 출시 진행(2026-12-01)**
+- 앱인토스 콘솔에 비게임 앱 `AI직업팔자`(appName `ai-job-palja`) 등록
+- 첫 번들 `20261201-1`(deploymentId `01a230a4-9a7e-78bd-ae7a-37ce004adab7`) 업로드 완료 → 토스앱 테스트 QR 발급
+- 기본 정보 입력·임시저장: 영어 이름 Career Compass, 부제 “AI 시대 내 커리어 방향 찾기”, 출시 노트·상세 설명
+- GitHub Actions CI 통과
+
 **남은 일**
-- 앱인토스 콘솔 등록·QR 실기기 테스트·심사 요청(계정 소유자 진행 필요, docs/TOSS_LAUNCH.md)
+- 고객문의 이메일 입력 → 2단계(카테고리·노출: 앱 로고 `store/toss-app-logo-600.png`, 검색 키워드) 입력
+- 토스 앱으로 QR 실기기 테스트 1회 이상 → 검토 요청 → 승인 후 출시(docs/TOSS_LAUNCH.md)
+- GitHub Pages 활성화(Settings → Pages → Source: GitHub Actions) 후 웹 배포
 - 국내 고용 전망 원문 데이터 사용권 확인 후 수록, 루브릭 전문가 검증
