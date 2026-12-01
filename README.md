@@ -82,8 +82,10 @@ React 19 + TypeScript + Vite 8, 일반 CSS 디자인 토큰, lucide-react 아이
 - 기본 정보 입력·임시저장: 영어 이름 Career Compass, 부제 “AI 시대 내 커리어 방향 찾기”, 출시 노트·상세 설명
 - GitHub Actions CI 통과
 
+- 고객문의 이메일 입력, 2단계 입력·임시저장: 카테고리 `일·비즈니스 > 채용·구직 > 커리어 정보 열람`, 앱 로고·다크모드 로고(나침반 아이콘 600×600), 스크린샷 AI 자동 채우기, 검색 키워드(커리어·직업·이직·진로·AI·직무분석), 주요 기능 “커리어 분석 / Career Check”(홈 화면)
+
 **남은 일**
-- 고객문의 이메일 입력 → 2단계(카테고리·노출: 앱 로고 `store/toss-app-logo-600.png`, 검색 키워드) 입력
-- 토스 앱으로 QR 실기기 테스트 1회 이상 → 검토 요청 → 승인 후 출시(docs/TOSS_LAUNCH.md)
+- 토스 앱으로 QR 실기기 테스트 1회 이상
+- 콘솔의 “앱을 등록하기 전에 확인해 주세요” 5개 확약 항목은 계정 소유자가 직접 확인·체크 → 검토 요청 → 승인 후 출시(docs/TOSS_LAUNCH.md)
 - GitHub Pages 활성화(Settings → Pages → Source: GitHub Actions) 후 웹 배포
 - 국내 고용 전망 원문 데이터 사용권 확인 후 수록, 루브릭 전문가 검증
