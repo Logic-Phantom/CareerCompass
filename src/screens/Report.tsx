@@ -10,6 +10,7 @@ import { CompassStar, MountainScene } from '../components/Brand';
 import { Modal, Screen, TopBar, useDocumentTitle, useToast } from '../app/ui';
 import { isToss } from '../services/platform';
 import { exportPdf } from '../services/exporter';
+import { logEvent } from '../services/platform';
 import { NotFound, TYPE_LABEL, useEntry } from './Result';
 
 const PAGES = ['표지', '커리어 명식', '현재 직무 진단', '업무별 분석', '산업·직업 전망', '미래 직업 TOP 5', '직업 궁합 비교', '생존 로드맵', '실행 체크리스트', '근거 및 한계'];
@@ -340,6 +341,7 @@ export function ReportScreen({ id, autoPdf }: { id: string; autoPdf?: boolean })
     try {
       const msg = await exportPdf(pagesRef.current, (d, t) => setBusy(`PDF 만드는 중… ${d}/${t}`));
       toast(msg);
+      if (!e?.report.isSample) void logEvent('result_kept');
     } catch (err) {
       toast(err instanceof Error ? `PDF 저장 실패: ${err.message}` : 'PDF 저장에 실패했어요.');
       setHelp(true);

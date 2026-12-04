@@ -8,6 +8,7 @@ import { navigate } from '../app/router';
 import { Screen, TopBar, useDocumentTitle } from '../app/ui';
 import { storage } from '../services/storage';
 import { enhanceNarrative } from '../services/ai';
+import { logEvent } from '../services/platform';
 import { SAMPLE_PROFILE } from '../data/sample';
 import { CompassStar } from '../components/Brand';
 
@@ -56,6 +57,7 @@ export function Analyzing() {
       if (ai.fallbackReason) setNote(ai.fallbackReason);
       await wait(300);
       if (!storage.saveEntry({ report, profile, checks: {} })) throw new Error('기기 저장 공간이 부족해 결과를 저장하지 못했어요.');
+      void logEvent('analysis_completed');
       storage.clearDraft();
       sessionStorage.removeItem('ajp.pendingProfile');
       setStep(6);

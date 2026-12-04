@@ -112,3 +112,33 @@ export async function onTossBack(handler: () => boolean): Promise<() => void> {
     },
   });
 }
+
+/** 핵심 지표용 이벤트. 이름만 보낸다(입력값·위치·사진 정보는 넣지 않음). */
+export type AppEvent = 'analysis_completed' | 'result_kept';
+
+/** 토스 밖이거나 실패해도 앱 동작에 영향을 주지 않는다. */
+export async function logEvent(name: AppEvent): Promise<void> {
+  if (!isToss()) return;
+  try {
+    const { Analytics } = await sdk();
+    await Analytics.log({ log_name: name, log_type: 'event', params: {} });
+  } catch {
+    // 통계 실패는 사용자에게 알리지 않는다
+  }
+}
+
+/** 리뷰 요청 창(설치된 SDK 타입: Review.request, isSupported 확인 필요). 토스 밖·미지원 버전이면 false */
+export async function reviewSupported(): Promise<boolean> {
+  if (!isToss()) return false;
+  try {
+    const { Review } = await sdk();
+    return Review.request.isSupported();
+  } catch {
+    return false;
+  }
+}
+
+export async function requestReview(): Promise<void> {
+  const { Review } = await sdk();
+  await Review.request();
+}

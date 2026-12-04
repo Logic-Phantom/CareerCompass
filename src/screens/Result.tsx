@@ -38,8 +38,9 @@ import { CompassStar, MountainScene } from '../components/Brand';
 import { navigate } from '../app/router';
 import { Modal, Screen, TopBar, useDocumentTitle, useToast } from '../app/ui';
 import { storage } from '../services/storage';
-import { openExternal, shareText } from '../services/platform';
+import { logEvent, openExternal, shareText } from '../services/platform';
 import { exportPng } from '../services/exporter';
+import { maybeRequestReview } from '../services/review';
 
 export function useEntry(id: string): SavedEntry | undefined {
   return useMemo(() => storage.getEntry(id), [id]);
@@ -681,12 +682,18 @@ export function SaveScreen({ id }: { id: string }) {
   if (!e) return <NotFound />;
   const r = e.report;
   const showRole = storage.getSettings().showRoleInShare;
+  const onKept = () => {
+    if (r.isSample) return;
+    void logEvent('result_kept');
+    void maybeRequestReview();
+  };
   const savePng = async () => {
     const el = document.getElementById('share-card');
     if (!el) return;
     setBusy(true);
     try {
       toast(await exportPng(el, ratio));
+      onKept();
     } catch (err) {
       toast(err instanceof Error ? err.message : '이미지 저장에 실패했어요.');
       setHelp(true);
@@ -722,8 +729,13 @@ export function SaveScreen({ id }: { id: string }) {
           onClick={async () => {
             const top = r.occupationRecommendations[0];
             const text = `[AI직업팔자] ${showRole ? `${r.profileSummary.role} · ` : ''}AI 업무 노출도 ${r.exposure.value ?? '미평가'}/100, 추천 방향: ${top?.name ?? '-'}${r.isSample ? ' (샘플)' : ''}`;
-            const x = await shareText(text);
-            toast(x === 'copied' ? '공유 문구를 복사했어요.' : '공유 창을 열었어요.');
+            try {
+              const x = await shareText(text);
+              toast(x === 'copied' ? '공유 문구를 복사했어요.' : '공유 창을 열었어요.');
+              if (x === 'shared') onKept();
+            } catch {
+              toast('공유하지 못했어요. 다시 시도해 주세요.');
+            }
           }}
         >
           <Share2 size={16} /> 결과 공유하기
