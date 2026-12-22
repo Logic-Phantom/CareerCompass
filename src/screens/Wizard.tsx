@@ -73,7 +73,7 @@ function TagInput({ values, onChange, placeholder, suggestions }: { values: stri
     <>
       <div className="row">
         <input className="input" value={text} placeholder={placeholder} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} aria-label={placeholder} />
-        <button type="button" className="btn btn-line btn-sm" style={{ height: 48 }} onClick={() => add(text)}>
+        <button type="button" className="btn btn-line btn-sm" style={{ height: 48, width: 'auto', flexShrink: 0, whiteSpace: 'nowrap' }} onClick={() => add(text)}>
           추가
         </button>
       </div>
