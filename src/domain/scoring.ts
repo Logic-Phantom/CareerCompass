@@ -114,6 +114,12 @@ export function validateShares(tasks: { timeShare: number }[]): { ok: boolean; t
   return { ok: true, total };
 }
 
+/** 모든 업무의 비중을 같게 맞춘다(사용자가 비중을 직접 고치기 전까지 자동으로 쓴다). */
+export function withEvenShares<T extends { timeShare: number }>(tasks: T[]): T[] {
+  const s = evenShares(tasks.length);
+  return tasks.map((t, i) => ({ ...t, timeShare: s[i] }));
+}
+
 /** 균등 분배 제안 — 합계가 정확히 100이 되도록 나머지를 앞 항목부터 1씩 배분 */
 export function evenShares(count: number): number[] {
   if (count <= 0) return [];

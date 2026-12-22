@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CareerProfile, TaskAssessment } from '../src/domain/models';
-import { assessTasks, categoryExposure, computeExposure, computePressure, evenShares, validateShares } from '../src/domain/scoring';
+import { assessTasks, categoryExposure, computeExposure, computePressure, evenShares, validateShares, withEvenShares } from '../src/domain/scoring';
 import { buildReport } from '../src/domain/report';
 import { recommend } from '../src/domain/matching';
 import { enhanceNarrative } from '../src/services/ai';
@@ -136,5 +136,35 @@ describe('AI provider fallback', () => {
     const r = await enhanceNarrative(report, { enabled: true, consent: true, url: 'https://x.test', fetcher });
     expect(r.provider).toBe('remote');
     expect(r.narrative).toBe('보강된 문장');
+  });
+});
+
+describe('빠른 입력(예시 업무·건너뛰기)', () => {
+  it('업무 수가 몇 개든 자동 비중 합계가 100이고 다른 값은 그대로다', () => {
+    for (let n = 1; n <= 10; n++) {
+      const list = withEvenShares(Array.from({ length: n }, (_, i) => ({ id: `t${i}`, title: `업무${i}`, timeShare: 0 })));
+      expect(validateShares(list).ok).toBe(true);
+      expect(list.map((t) => t.title)).toEqual(Array.from({ length: n }, (_, i) => `업무${i}`));
+    }
+  });
+
+  it('3·4단계를 건너뛰어 역량·목표가 비어 있어도 결과가 나온다', () => {
+    const r = buildReport({
+      ...base,
+      tasks: withEvenShares(base.tasks),
+      skills: [],
+      certificates: [],
+      strengths: [],
+      education: undefined,
+      automationExperience: undefined,
+      careerGoal: 'explore',
+      targetRole: undefined,
+      targetIndustries: [],
+      workStyle: undefined,
+      priorities: [],
+    });
+    expect(r.exposure.value).toBeTypeOf('number');
+    expect(r.occupationRecommendations.length).toBeGreaterThan(0);
+    expect(r.summaryLines.length).toBeGreaterThan(0);
   });
 });

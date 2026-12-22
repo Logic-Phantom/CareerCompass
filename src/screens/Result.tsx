@@ -119,10 +119,31 @@ function MetricExplain({ m, open, onClose }: { m: MetricResult | null; open: boo
   );
 }
 
+/** 결과를 저장·공유했을 때 한 번 부른다(샘플 결과 제외). */
+function markKept(r: CareerReport) {
+  if (r.isSample) return;
+  void logEvent('result_kept');
+  void maybeRequestReview();
+}
+
+/** 결과 첫 화면과 저장 화면이 함께 쓰는 공유. 직무명은 설정에서 켠 경우에만 넣고, 소득은 넣지 않는다. */
+async function shareReport(r: CareerReport, toast: (msg: string) => void) {
+  const role = storage.getSettings().showRoleInShare ? `${r.profileSummary.role} · ` : '';
+  const text = `[AI직업팔자] ${role}AI 업무 노출도 ${r.exposure.value ?? '미평가'}/100, 추천 방향: ${r.occupationRecommendations[0]?.name ?? '-'}${r.isSample ? ' (샘플)' : ''}`;
+  try {
+    const x = await shareText(text);
+    toast(x === 'copied' ? '공유 문구를 복사했어요.' : '공유 창을 열었어요.');
+    if (x === 'shared') markKept(r);
+  } catch {
+    toast('공유하지 못했어요. 다시 시도해 주세요.');
+  }
+}
+
 /* ================= 05. 분석 결과 요약 ================= */
 export function ResultSummary({ id }: { id: string }) {
   const e = useEntry(id);
   useDocumentTitle('분석 결과');
+  const toast = useToast();
   const [explain, setExplain] = useState<MetricResult | null>(null);
   if (!e) return <NotFound />;
   const r = e.report;
@@ -176,6 +197,14 @@ export function ResultSummary({ id }: { id: string }) {
               직업 소멸 확률: {r.disappearanceProbability.explanation}
             </p>
           </section>
+          <div className="row keep-row">
+            <button type="button" className="btn btn-dark" onClick={() => navigate(`/r/${r.id}/save`)}>
+              <ImageIcon size={16} /> 이미지로 저장
+            </button>
+            <button type="button" className="btn btn-line" onClick={() => void shareReport(r, toast)}>
+              <Share2 size={16} /> 공유하기
+            </button>
+          </div>
           <section className="card warm" aria-label="한눈에 보는 결과">
             <div className="h-sm" style={{ marginBottom: 10 }}>한눈에 보는 결과</div>
             <div className="row" style={{ alignItems: 'flex-start' }}>
@@ -682,11 +711,7 @@ export function SaveScreen({ id }: { id: string }) {
   if (!e) return <NotFound />;
   const r = e.report;
   const showRole = storage.getSettings().showRoleInShare;
-  const onKept = () => {
-    if (r.isSample) return;
-    void logEvent('result_kept');
-    void maybeRequestReview();
-  };
+  const onKept = () => markKept(r);
   const savePng = async () => {
     const el = document.getElementById('share-card');
     if (!el) return;
@@ -726,17 +751,7 @@ export function SaveScreen({ id }: { id: string }) {
         <button
           type="button"
           className="btn btn-line"
-          onClick={async () => {
-            const top = r.occupationRecommendations[0];
-            const text = `[AI직업팔자] ${showRole ? `${r.profileSummary.role} · ` : ''}AI 업무 노출도 ${r.exposure.value ?? '미평가'}/100, 추천 방향: ${top?.name ?? '-'}${r.isSample ? ' (샘플)' : ''}`;
-            try {
-              const x = await shareText(text);
-              toast(x === 'copied' ? '공유 문구를 복사했어요.' : '공유 창을 열었어요.');
-              if (x === 'shared') onKept();
-            } catch {
-              toast('공유하지 못했어요. 다시 시도해 주세요.');
-            }
-          }}
+          onClick={() => void shareReport(r, toast)}
         >
           <Share2 size={16} /> 결과 공유하기
         </button>
