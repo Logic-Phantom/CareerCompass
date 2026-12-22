@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { ArrowRight, Plus, Trash2, X } from 'lucide-react';
 import type { CareerGoal, CareerProfile, CareerTaskInput } from '../domain/models';
 import { EXAMPLE_TASK_TAGS, TASK_CATEGORIES } from '../data/tasks';
-import { classifyTask, evenShares, totalShare, validateShares } from '../domain/scoring';
+import { classifyTask, totalShare, validateShares, withEvenShares } from '../domain/scoring';
 import { goBack, navigate } from '../app/router';
 import { Screen, TopBar, useDocumentTitle, useToast } from '../app/ui';
-import { storage } from '../services/storage';
+import { storage, type ProfileDraft as Draft } from '../services/storage';
 
 export const INDUSTRIES = ['IT·소프트웨어', '금융·보험', '제조', '유통·커머스', '공공·교육', '의료·헬스케어', '미디어·콘텐츠', '건설·부동산', '서비스', '기타'];
 export const EXPERIENCE = [
@@ -32,8 +32,6 @@ export const PRIORITIES = ['안정성', '연봉', '성장', '워라밸', '자율
 export const WORKSTYLES = ['정규직', '프리랜서', '원격 근무', '창업', '상관없음'];
 export const INCOME = ['응답 안 함', '3천만 원 미만', '3~5천만 원', '5~7천만 원', '7천만 원~1억 원', '1억 원 이상'];
 
-type Draft = Partial<CareerProfile> & { step?: number };
-
 const newTask = (title = '', categoryId?: string): CareerTaskInput => ({
   id: `t_${Math.random().toString(36).slice(2, 9)}`,
   title,
@@ -47,7 +45,8 @@ const initialDraft = (): Draft =>
     industry: '',
     experienceYears: 3,
     region: '대한민국',
-    tasks: [newTask()],
+    tasks: withEvenShares([newTask()]),
+    manualShares: false,
     skills: [],
     strengths: [],
     careerGoal: 'explore',
@@ -130,9 +129,9 @@ function MultiChips({ options, values, onChange, max }: { options: string[]; val
 const TITLES = ['기본 정보를 입력해주세요', '실제 수행 업무를 알려주세요', '보유 역량을 알려주세요', '원하는 미래를 알려주세요'];
 const LEADS = [
   '정확한 분석을 위해 현재 커리어를 알려주세요.',
-  '직업명보다 실제로 하는 일이 더 중요해요. 업무와 비중(%)을 적어주세요.',
-  '기술·도구와 강점은 추천 직업과 준비도 계산에 쓰여요.',
-  '목표에 맞춰 추천 방향과 로드맵을 조정해요.',
+  '자주 하는 일을 눌러 고르세요. 목록에 없으면 직접 적을 수 있어요.',
+  '모두 선택이에요. 적을수록 추천 직업과 준비도가 자세해져요.',
+  '모두 선택이에요. 목표에 맞춰 추천 방향과 로드맵을 조정해요.',
 ];
 
 export function Wizard({ step }: { step: number }) {
@@ -161,6 +160,21 @@ export function Wizard({ step }: { step: number }) {
     return e;
   }, [step, d.currentRole, tasks, shareCheck]);
 
+  // 비중을 직접 고치기 전까지는 업무를 더하거나 뺄 때마다 자동으로 똑같이 나눈다.
+  // manualShares가 없는 예전 임시 저장본은 적어 둔 비중이 있으면 그대로 둔다.
+  const manual = d.manualShares ?? tasks.some((t) => t.timeShare > 0);
+  const setTasks = (list: CareerTaskInput[]) => {
+    const next = list.length ? list : [newTask()];
+    set({ tasks: manual ? next : withEvenShares(next), manualShares: manual });
+  };
+  const toggleTag = (tag: (typeof EXAMPLE_TASK_TAGS)[number]) => {
+    if (tasks.some((t) => t.title.trim() === tag.title)) return setTasks(tasks.filter((t) => t.title.trim() !== tag.title));
+    const empty = tasks.find((t) => !t.title.trim());
+    if (empty) return setTasks(tasks.map((t) => (t.id === empty.id ? { ...t, title: tag.title, categoryId: tag.categoryId } : t)));
+    if (tasks.length >= 10) return toast('업무는 10개까지 넣을 수 있어요.');
+    setTasks([...tasks, newTask(tag.title, tag.categoryId)]);
+  };
+
   const updateTask = (id: string, p: Partial<CareerTaskInput>) => set({ tasks: tasks.map((t) => (t.id === id ? { ...t, ...p } : t)) });
 
   const next = () => {
@@ -170,32 +184,43 @@ export function Wizard({ step }: { step: number }) {
       return;
     }
     if (step < 4) navigate(`/input/${step + 1}`);
-    else {
-      const profile: CareerProfile = {
-        id: `p_${Date.now().toString(36)}`,
-        createdAt: new Date().toISOString(),
-        currentRole: d.currentRole!.trim(),
-        industry: d.industry || undefined,
-        experienceYears: d.experienceYears ?? 0,
-        seniority: d.seniority || undefined,
-        region: d.region || '대한민국',
-        tasks: tasks.map((t) => ({ ...t, title: t.title.trim(), description: t.description?.trim() || undefined })),
-        skills: d.skills ?? [],
-        certificates: d.certificates ?? [],
-        education: d.education || undefined,
-        strengths: d.strengths ?? [],
-        automationExperience: d.automationExperience || undefined,
-        careerGoal: d.careerGoal ?? 'explore',
-        targetRole: d.targetRole?.trim() || undefined,
-        targetIndustries: d.targetIndustries ?? [],
-        workStyle: d.workStyle || undefined,
-        weeklyLearningHours: d.weeklyLearningHours ?? 0,
-        priorities: d.priorities ?? [],
-        preferredIncomeBand: d.preferredIncomeBand,
-      };
-      sessionStorage.setItem('ajp.pendingProfile', JSON.stringify(profile));
-      navigate('/analyzing');
+    else submit();
+  };
+
+  /** 결과로 간다. 3·4단계는 선택이라 건너뛰어도 되지만, 1·2단계 필수값이 없으면 그 단계로 돌려보낸다. */
+  const submit = () => {
+    if (!d.currentRole?.trim()) {
+      toast('현재 직업/직무명을 입력해주세요.');
+      return navigate('/input/1');
     }
+    if (tasks.some((t) => !t.title.trim()) || !shareCheck.ok) {
+      toast(shareCheck.message ?? '업무명이 비어 있는 항목이 있어요.');
+      return navigate('/input/2');
+    }
+    const profile: CareerProfile = {
+      id: `p_${Date.now().toString(36)}`,
+      createdAt: new Date().toISOString(),
+      currentRole: d.currentRole.trim(),
+      industry: d.industry || undefined,
+      experienceYears: d.experienceYears ?? 0,
+      seniority: d.seniority || undefined,
+      region: d.region || '대한민국',
+      tasks: tasks.map((t) => ({ ...t, title: t.title.trim(), description: t.description?.trim() || undefined })),
+      skills: d.skills ?? [],
+      certificates: d.certificates ?? [],
+      education: d.education || undefined,
+      strengths: d.strengths ?? [],
+      automationExperience: d.automationExperience || undefined,
+      careerGoal: d.careerGoal ?? 'explore',
+      targetRole: d.targetRole?.trim() || undefined,
+      targetIndustries: d.targetIndustries ?? [],
+      workStyle: d.workStyle || undefined,
+      weeklyLearningHours: d.weeklyLearningHours ?? 0,
+      priorities: d.priorities ?? [],
+      preferredIncomeBand: d.preferredIncomeBand,
+    };
+    sessionStorage.setItem('ajp.pendingProfile', JSON.stringify(profile));
+    navigate('/analyzing');
   };
 
   return (
@@ -259,6 +284,20 @@ export function Wizard({ step }: { step: number }) {
 
       {step === 2 && (
         <>
+          <div className="field">
+            <span className="label">자주 하는 업무 고르기</span>
+            <div className="chips" role="group" aria-label="예시 업무">
+              {EXAMPLE_TASK_TAGS.map((tag) => {
+                const on = tasks.some((t) => t.title.trim() === tag.title);
+                return (
+                  <button key={tag.title} type="button" className="chip" aria-pressed={on} onClick={() => toggleTag(tag)}>
+                    {!on && <Plus size={12} />} {tag.title}
+                  </button>
+                );
+              })}
+            </div>
+            <span className="hint">비중은 자동으로 똑같이 나눠요. 실제와 다르면 아래에서 고쳐주세요.</span>
+          </div>
           <div className="sample-note" style={{ color: 'var(--ink-2)' }}>
             고객사명·프로젝트명·내부 정보는 입력하지 마세요. 업무 내용은 이 기기에만 저장돼요.
           </div>
@@ -269,7 +308,7 @@ export function Wizard({ step }: { step: number }) {
                 <div className="row between" style={{ marginBottom: 10 }}>
                   <span className="h-sm">업무 {i + 1}</span>
                   {tasks.length > 1 && (
-                    <button type="button" className="btn-text" aria-label={`업무 ${i + 1} 삭제`} onClick={() => set({ tasks: tasks.filter((x) => x.id !== t.id) })}>
+                    <button type="button" className="btn-text" aria-label={`업무 ${i + 1} 삭제`} onClick={() => setTasks(tasks.filter((x) => x.id !== t.id))}>
                       <Trash2 size={15} />
                     </button>
                   )}
@@ -293,7 +332,10 @@ export function Wizard({ step }: { step: number }) {
                     min={0}
                     max={100}
                     value={Number.isFinite(t.timeShare) ? t.timeShare : ''}
-                    onChange={(e) => updateTask(t.id, { timeShare: e.target.value === '' ? 0 : Math.max(0, Math.min(100, Math.round(Number(e.target.value)))) })}
+                    onChange={(e) => {
+                      const timeShare = e.target.value === '' ? 0 : Math.max(0, Math.min(100, Math.round(Number(e.target.value))));
+                      set({ tasks: tasks.map((x) => (x.id === t.id ? { ...x, timeShare } : x)), manualShares: true });
+                    }}
                     aria-label={`업무 ${i + 1} 비중(%)`}
                   />
                   <span className="cap">%</span>
@@ -314,37 +356,16 @@ export function Wizard({ step }: { step: number }) {
               type="button"
               className="btn btn-line btn-sm"
               onClick={() => {
-                const s = evenShares(tasks.length);
-                set({ tasks: tasks.map((t, i) => ({ ...t, timeShare: s[i] })) });
+                set({ tasks: withEvenShares(tasks), manualShares: false });
                 toast('균등하게 나눴어요. 실제 비중에 맞게 조정해주세요.');
               }}
             >
               균등 분배
             </button>
           </div>
-          <button type="button" className="btn btn-line" onClick={() => set({ tasks: [...tasks, newTask()] })} disabled={tasks.length >= 10}>
+          <button type="button" className="btn btn-line" onClick={() => setTasks([...tasks, newTask()])} disabled={tasks.length >= 10}>
             <Plus size={16} /> 업무 추가
           </button>
-          <div className="field" style={{ marginTop: 18 }}>
-            <span className="label">예시 업무 태그</span>
-            <div className="chips">
-              {EXAMPLE_TASK_TAGS.map((tag) => (
-                <button
-                  key={tag.title}
-                  type="button"
-                  className="chip"
-                  onClick={() => {
-                    if (tasks.length >= 10) return;
-                    const empty = tasks.find((t) => !t.title.trim());
-                    if (empty) updateTask(empty.id, { title: tag.title, categoryId: tag.categoryId });
-                    else set({ tasks: [...tasks, newTask(tag.title, tag.categoryId)] });
-                  }}
-                >
-                  <Plus size={12} /> {tag.title}
-                </button>
-              ))}
-            </div>
-          </div>
         </>
       )}
 
@@ -437,6 +458,11 @@ export function Wizard({ step }: { step: number }) {
         </>
       )}
 
+      {step === 3 && (
+        <button type="button" className="btn-text skip-link" onClick={submit}>
+          3·4단계 건너뛰고 결과 보기
+        </button>
+      )}
       <div className="sticky-cta">
         {step > 1 && (
           <button type="button" className="btn btn-line" onClick={() => goBack(`/input/${step - 1}`)}>
@@ -444,7 +470,7 @@ export function Wizard({ step }: { step: number }) {
           </button>
         )}
         <button type="button" className="btn btn-dark" onClick={next}>
-          {step < 4 ? '다음' : '분석 시작'} <ArrowRight size={16} />
+          {step < 4 ? '다음' : '결과 보기'} <ArrowRight size={16} />
         </button>
       </div>
     </Screen>

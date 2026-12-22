@@ -37,9 +37,12 @@ function write(k: string, v: unknown) {
   }
 }
 
+/** 입력 도중 임시 저장본. manualShares: 업무 비중을 직접 고쳤는가(고쳤으면 자동 균등을 멈춘다) */
+export type ProfileDraft = Partial<CareerProfile> & { step?: number; manualShares?: boolean };
+
 export const storage = {
-  getDraft: () => read<Partial<CareerProfile> & { step?: number } | null>(K.draft, null),
-  saveDraft: (d: Partial<CareerProfile> & { step?: number }) => write(K.draft, d),
+  getDraft: () => read<ProfileDraft | null>(K.draft, null),
+  saveDraft: (d: ProfileDraft) => write(K.draft, d),
   clearDraft: () => localStorage.removeItem(K.draft),
 
   listEntries: (): SavedEntry[] => read<SavedEntry[]>(K.entries, []),
