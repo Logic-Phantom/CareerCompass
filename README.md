@@ -110,3 +110,9 @@ React 19 + TypeScript + Vite 8, 일반 CSS 디자인 토큰, lucide-react 아이
 ### 2026-12-22 — '추가' 버튼 글자 꺾임 수정
 - 기술·강점 입력의 '추가' 버튼이 좁은 화면에서 눌려 글자가 세로로 꺾이던 것을 고침(`src/screens/Wizard.tsx`)
 - `npm run lint`·`npm run typecheck` 통과, 테스트 26개 통과, `npm run build:toss` 통과. 360px 브라우저에서 버튼 52×48, 한 줄로 표시되는 것 확인
+
+### 2026-12-23 — 이벤트 화면 테스트
+- 화면을 실제로 눌러 `analysis_completed`·`result_kept`가 정확한 이름으로 한 번씩 나가는지 확인하는 테스트 추가(`event-flow.test.ts`). 이벤트 호출을 지우면 테스트가 실패하는 것도 확인.
+- 이벤트 코드에서 고칠 곳은 찾지 못함. 앱 화면은 바뀌지 않음
+- `npm test` 28개, `npm run lint`, `npm run build:toss` 통과
+- **미확인**: 토스앱 실기기에서 콘솔까지 도착하는지. 업로드·검토 요청은 하지 않음
